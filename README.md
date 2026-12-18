@@ -1,4 +1,4 @@
-# Tracking Gear
+# Tracking Gear 2
 
 A static habit tracker with no build step or server-side code. Inter is bundled under the SIL Open Font License.
 
@@ -22,3 +22,7 @@ Data belongs to the browser and site path. It can be lost when site data is clea
 - Create a weekday habit, change its icon and color, and check the schedule tomorrow. Toggle a past scheduled day and inspect the chart.
 - Reload after changing the theme and name. Export, reset, and import the backup. Verify the original records return.
 - After the service worker activates, enable offline mode, reload and record a completion. Reopen to check persistence.
+
+## Version 2 shortcuts
+
+Expand Pomodoro on Home to start focus or break intervals. Add reminder times in Habits and enable notifications under Settings. The browser app must remain running for reminders. Save to cloud drive opens the device share sheet, file picker or a fallback download. Pick your own cloud destination. Exported backups are plain JSON. Restore requires enabling alerts again and resets running timers. Android widgets require installing the Android build from the full project.

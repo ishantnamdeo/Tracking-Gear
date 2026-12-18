@@ -74,3 +74,27 @@ output:not(:empty){position:fixed;bottom:105px;left:50%;transform:translateX(-50
 section, p{overflow-wrap:anywhere}
 .hero>div:last-child{max-width:49%}
 @media(max-width:520px){.hero .art{width:50%;opacity:.65}.hero>div:last-child{max-width:45%}.hero b{font-size:16px}.hero p{font-size:12px}.grid{gap:3px}.grid span{font-size:11px}}
+details{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:4px 15px}
+summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;cursor:pointer;font-weight:600}
+summary::-webkit-details-marker{display:none}
+summary svg{margin-right:7px;color:var(--accent)}
+#time{font-variant-numeric:tabular-nums;color:var(--accent);font-size:20px;letter-spacing:-.6px}
+#time:after{content:'⌄';display:inline-block;margin-left:12px;font-size:16px}
+details[open] #time:after{transform:rotate(180deg)}
+details[open]{padding-bottom:16px}
+details .primary{margin:0}
+details .group button{flex:1;font-size:13px;padding:4px}
+.tones{margin-top:14px}
+input[type=time]{padding:8px;background:var(--line)}
+.annual{overflow:auto;padding:4px 0 10px}
+.tiles,.months{display:grid;grid-auto-flow:column;gap:4px;grid-auto-columns:17px}
+.tiles{grid-template-rows:repeat(7,17px)}
+.tiles button{padding:0;min-height:0;border-radius:4px;background:color-mix(in srgb,var(--lime) var(--level),var(--line))}
+.tiles button:hover{outline:2px solid var(--ink)}
+.months{font-size:11px;color:var(--muted);margin-bottom:6px}
+.awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;margin-bottom:24px}
+article{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:15px 10px;color:var(--muted)}
+article b{display:block;font-size:14px;margin-top:12px}
+.earned{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 40%,var(--line))}
+progress{width:100%;height:6px;accent-color:var(--accent);margin-top:12px}
+@media(pointer:coarse){.tiles,.months{grid-auto-columns:26px}.tiles{grid-template-rows:repeat(7,26px)}}

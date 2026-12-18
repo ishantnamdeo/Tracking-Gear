@@ -40,14 +40,14 @@ function validate(x){
  validName(h.name,60)&&icons.includes(h.icon)&&colors.includes(h.color)&&Array.isArray(h.history)&&h.history.length&&
  h.history.every((r,i)=>validDate(r.from)&&(!i||r.from>h.history[i-1].from)&&Number.isInteger(r.mask)&&r.mask>0&&r.mask<=127)&&
  Array.isArray(h.done)&&new Set(h.done).size===h.done.length&&h.done.every(s=>validDate(s)&&due(h,s)))) throw Error('Invalid backup');
- return x;
+ return checkExtras(x);
 }
 let data,timer;
 function toast(s){clearTimeout(timer);$('output').textContent=s;timer=setTimeout(()=>$('output').textContent='',3000)}
-try{const raw=localStorage.getItem(storage);data=raw?validate(JSON.parse(raw)):fresh();if(!raw)localStorage.setItem(storage,JSON.stringify(data))}
+try{const raw=localStorage.getItem(storage);data=raw?validate(JSON.parse(raw)):fresh();if(!raw)persist()}
 catch{data=fresh();toast('Storage unavailable or unreadable. Check your backup.')}
 function save(){
- try{localStorage.setItem(storage,JSON.stringify(data))}catch{toast('Save failed. Export a backup before closing.')}
+ try{persist()}catch{toast('Save failed. Export a backup before closing.')}
  render();
 }
 const percent=(a,b)=>b?Math.round(100*a/b):0;
@@ -67,12 +67,13 @@ function stats(h){
  return {streak,best,total,count,pct:percent(count,total)};
 }
 const badge=h=>`<span class="badge" style="--c:${h.color}">${icon(h.icon)}</span>`;
-const frequency=h=>h.history.at(-1).mask===127?'Every day':days.filter((_,i)=>h.history.at(-1).mask&(1<<i)).join(', ');
+const frequency=h=>scheduleLabel(h)+(h.alarm?' · '+h.alarm:'');
+const scheduleLabel=h=>h.history.at(-1).mask===127?'Every day':days.filter((_,i)=>h.history.at(-1).mask&(1<<i)).join(', ');
 const quotes=['Small steps, every day.','Consistency builds momentum.','One habit at a time.','Show up for yourself.','Progress over perfection.','Make today count.','Start small. Keep going.'];
 // Contour lines form the landscape in the progress card.
 const art=`<svg class="art" aria-hidden="true" viewBox="0 0 320 150" preserveAspectRatio="none">
-<defs><linearGradient id="fade"><stop stop-color="#a3e635" stop-opacity="0"/><stop offset="1" stop-color="#a3e635"/></linearGradient></defs>
-<circle cx="251" cy="46" r="22" fill="#c0f875"/>
+<defs><linearGradient id="fade"><stop stop-color="var(--lime)" stop-opacity="0"/><stop offset="1" stop-color="var(--lime)"/></linearGradient></defs>
+<circle cx="251" cy="46" r="22" fill="var(--lime)"/>
 ${Array.from({length:36},(_,i)=>`<path d="M0 ${123+i*2} Q60 ${160+i} 124 ${94+i*2} T224 ${83+i*2} Q260 ${94+i*2} 320 ${31+i*3} V180H0Z" stroke="url(#fade)" stroke-width=".85" stroke-opacity="${.85-i*.016}" fill="#161a12"/>`).join('')}
 </svg>`;
 function arrows(title,prefix,lock){
@@ -84,8 +85,9 @@ function home(){
  const hour=new Date().getHours();
  return `<h1>Good ${hour<12?'morning':hour<17?'afternoon':'evening'}, ${escapeText(data.name)}</h1>
  <p>${format(today,{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</p>
- <div class="hero">${art}<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#343a2d" stroke-width="8"/><circle cx="50" cy="50" r="44" fill="none" stroke="#a3e635" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100"/></svg>${pct}%</div>
+ <div class="hero">${art}<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#343a2d" stroke-width="8"/><circle cx="50" cy="50" r="44" fill="none" stroke="var(--lime)" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100"/></svg>${pct}%</div>
  <div><b>${count} of ${list.length} completed</b><p>${quotes[weekday(selected)]}</p></div></div>
+ ${focusPanel()}
  ${arrows(format(selected,{month:'long',year:'numeric'}),'week',shift(start,7)>today)}
  <div class="week">${days.map((d,i)=>{const s=shift(start,i);return `<button data-day="${s}" class="${selected===s?'active':''}" ${s>today?'disabled':''}><small>${d}</small>${date(s).getDate()}</button>`}).join('')}</div>
  <div class="line"><h2>${now?"Today’s habits":format(selected,{weekday:'short',month:'short',day:'numeric'})}</h2>${now?'<button data-page="Habits">Manage</button>':'<button data-day="'+today+'">Today</button>'}</div>
@@ -116,20 +118,27 @@ function statistics(){
  ${arrows(format(month,{month:'long',year:'numeric'}),'month',month.slice(0,7)>=today.slice(0,7))}
  <div class="grid">${days.map(d=>'<span>'+d+'</span>').join('')+cells}</div>
  <p>Brighter green means more completed. Tap a date to review.</p>
- <h2>Habit performance</h2>${habits(true)}`;
+ ${insights()}<h2>Habit performance</h2>${habits(true)}`;
 }
 function settings(){
  return `<h1>Settings</h1><section><label>Your name<input type="text" id="name" maxlength="30" value="${escapeText(data.name)}"></label></section>
  <button class="row" id="theme">${icon(data.light?'moon':'sun')} Switch to ${data.light?'dark':'light'} mode</button>
+ ${preferences()}
  <div class="line"><h2>Local data</h2></div><p>Saved in this browser. Export a copy before clearing site data or changing devices.</p>
- <button class="row" id="backup">Export JSON backup</button><button class="row" id="restore">Import JSON backup</button><input type="file" accept=".json,application/json" hidden id="file">
+ <button class="row" id="cloud">Save to cloud drive</button><small>Choose a drive or synced folder. Backups contain your full history in plain JSON.</small><button class="row" id="backup">Export JSON backup</button><button class="row" id="restore">Import JSON backup</button><input type="file" accept=".json,application/json" hidden id="file">
  <button class="danger" id="reset">Reset all data</button>`;
 }
 function render(){
+ applyColor();
  document.documentElement.classList.toggle('light',data.light);
  $('#avatar').textContent=data.name.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
  $('nav').innerHTML=['Home','Habits','add','Statistics','Settings'].map(k=>k==='add'?`<button data-add class="plus" aria-label="Add habit">${icon(k)}</button>`:`<button data-page="${k}" ${page===k?'aria-current="page"':''}>${icon(k)}${k}</button>`).join('');
  main.innerHTML=page==='Home'?home():page==='Habits'?'<div class="line"><h1>Habits</h1><button data-add>+ Add habit</button></div><p>Select a habit to edit it or view streaks.</p>'+habits():page==='Statistics'?statistics():settings();
+ if(page==='Statistics'&&year===+today.slice(0,4)){
+  const recent=$('.annual button[data-day="'+today+'"]');
+  const scroller=$('.annual');
+  if(recent&&scroller)scroller.scrollLeft=Math.max(0,recent.offsetLeft-scroller.offsetLeft-scroller.clientWidth+60);
+ }
  if(page==='Home'){
  const el=$('.week .active');el.parentElement.scrollLeft=el.offsetLeft-el.parentElement.offsetLeft-120;
  }
@@ -141,6 +150,7 @@ function editor(index){
  modal.innerHTML=`<form><div class="line"><h2>${h?'Edit':'New'} habit</h2><button type="button" aria-label="Close" id="close">${icon('close')}</button></div>
  ${h?`<section class="metrics"><b>${a.streak}<small>Current streak</small></b><b>${a.best}<small>Best streak</small></b><b>${a.count}<small>Completions</small></b></section>`:''}
  <label>Habit name<input type="text" required pattern=".*\\S.*" maxlength="60" placeholder="Read 10 pages" value="${escapeText(h?.name||'')}"></label>
+ <label class="line">Reminder <input id="alarm" type="time" value="${h?.alarm||''}"></label><button type="button" id="clearAlarm">Clear time</button>
  <fieldset><legend>Icon</legend><div class="group">${icons.map(k=>`<button type="button" class="pick" data-icon="${k}" aria-label="${k}">${icon(k)}</button>`).join('')}</div></fieldset>
  <fieldset><legend>Color</legend><div class="group">${colors.map((c,i)=>`<button type="button" class="pick" data-color="${c}" aria-label="${['Blue','Purple','Orange','Lime','Pink','Teal'][i]}"><i style="--c:${c}"></i></button>`).join('')}</div></fieldset>
  <fieldset><legend>Repeat</legend><div class="group">${days.map((d,i)=>`<button type="button" data-bit="${1<<i}">${d}</button>`).join('')}<button type="button" data-bit="127">Every day</button></div></fieldset>
@@ -157,6 +167,7 @@ function editor(index){
   if(d.icon)symbol=d.icon;
   if(d.color)color=d.color;
   if(d.bit)mask=d.bit==='127'?127:mask^(+d.bit);
+  if(b.id==='clearAlarm')$('#alarm').value='';
   if(b.id==='close')modal.close();
   if(b.id==='delete'&&confirm('Delete this habit and all of its history?')){data.habits.splice(index,1);modal.close();save()}
   update();
@@ -164,23 +175,25 @@ function editor(index){
  $('form').onsubmit=e=>{
   e.preventDefault();
   const name=$('form input').value.trim();if(!name||!mask)return;
+  const alarm=$('#alarm').value;
   if(h){
-   Object.assign(h,{name,color,icon:symbol});
+   Object.assign(h,{name,color,icon:symbol,alarm});
    if(mask!==h.history.at(-1).mask){
     h.history=h.history.filter(r=>r.from<=today);
     if(h.history.at(-1)?.mask!==mask)h.history.push({from:shift(today,1),mask});
    }
   }else{
-   data.habits.push({name,color,icon:symbol,history:[{from:today,mask}],done:[]});
+   data.habits.push({name,color,alarm,icon:symbol,history:[{from:today,mask}],done:[]});
    selected=today;page=due(data.habits.at(-1),today)?'Home':'Habits';
   }
-  modal.close();save();
+  modal.close();save();if(alarm&&!data.alerts)toast("Enable notifications in Settings");
  };
  update();modal.showModal();
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||modal.contains(b))return;
  const d=b.dataset;
+ if(extraAction(b))return;
  if(b.id==='avatar')return go('Settings');
  if(d.page){selected=today;return go(d.page)}
  if('add' in d)return editor(-1);
@@ -199,18 +212,19 @@ document.addEventListener('click',e=>{
  }
  if(b.id==='theme'){data.light=!data.light;save()}
  if(b.id==='backup'){
+  if(nativeApp)return GearAndroid.backup(JSON.stringify(data));
   const link=document.createElement('a');link.download='Tracking-Gear-'+today+'.json';
   link.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
  }
  if(b.id==='restore')$('#file').click();
  if(b.id==='reset'&&confirm('Erase all habits, history and preferences?')){
-  data={name:'Gear',light:false,habits:[]};save();toast('Data reset');
+  data={name:'Gear',light:false,habits:[]};focusOpen=false;save();toast('Data reset');
  }
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='name'&&e.target.value.trim()){
   data.name=e.target.value.trim();
-  try{localStorage.setItem(storage,JSON.stringify(data))}catch{toast('Save failed')}
+  try{persist()}catch{toast('Save failed')}
  }
 });
 document.addEventListener('change',async e=>{
@@ -218,7 +232,7 @@ document.addEventListener('change',async e=>{
  if(e.target.id!=='file'||!e.target.files.length)return;
  try{
   const backup=validate(JSON.parse(await e.target.files[0].text()));
-  if(confirm('Replace all current data with this backup?')){localStorage.setItem(storage,JSON.stringify(backup));data=backup;render();toast('Backup imported')}
+  if(confirm('Replace all current data with this backup?')){restoreData(backup);toast('Backup imported')}
  }catch{toast('Invalid backup. Data unchanged.')}
  e.target.value='';
 });
@@ -228,6 +242,7 @@ function rollover(){
  selected=today=next;month=today.slice(0,7)+'-01';render();
 }
 render();
+startExtras();
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',rollover);
-if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./service-worker.js').catch(()=>toast('Offline setup failed. Reload while online.'));
+if(!nativeApp&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./service-worker.js').catch(()=>toast('Offline setup failed. Reload while online.'));
