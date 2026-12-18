@@ -1,28 +1,27 @@
 # Tracking Gear 2
 
-A static habit tracker with no build step or server-side code. Inter is bundled under the SIL Open Font License.
+## Use the web app
 
-## GitHub Pages
+If you already use version 1, export a JSON copy in Settings before updating. Replace the files at the original address with the **contents** of web/. Keep the same browser, domain and folder path to retain LocalStorage. Reload twice online to update the offline cache. For a new GitHub Pages site, put the contents of web/ at the published root. No build step is required. See web/README.md.
 
-1. Extract the archive. Commit its contents to the root of a repository, keeping index.html at the top level and icons/ intact.
-2. In repository Settings → Pages, choose Deploy from a branch, select main and / (root), and save.
-3. Open the published HTTPS URL online once. On Android use the browser's Install app or Add to Home screen option. On iPhone use Safari → Share → Add to Home Screen.
+For a quick local trial, open the separate Tracking-Gear-2.html in a modern browser. Local file storage and permission support vary. The hosted web app is recommended for daily use. Different browser profiles, paths and Android installations have independent storage. Transfer between them via Settings → Export JSON backup and Import JSON backup.
 
-For local testing, run python3 -m http.server 8000 inside the extracted folder if Python is available. Open http://localhost:8000/ in the same device's browser. Direct file opening does not support service workers. Increase the cache version in service-worker.js when updating assets.
+## What's new
 
-## Daily use
+- Home → Pomodoro. Start a 25-minute focus block, pause or resume. After each completed block start the suggested 5-minute break, or a 15-minute break after four sessions that day. The clock uses an absolute deadline. Reopening after a deadline records one finished session, never multiple unattended blocks.
+- Habits → select a habit → Reminder. Set local time, save, then enable notifications in Settings. Only unfinished scheduled habits are eligible. The browser checks while running. Background throttling, sleep or closing the tab may prevent alerts. Use the Android project for OS scheduling. No push server is required.
+- Statistics shows the latest 28 calendar days compared with the prior 28, perfect days, strongest weekday by completion rate, focus minutes, a scrollable annual chart and six badges. Tap dates to review or correct check-ins. Badges are calculated from current history, so removing a habit may change them.
+- Settings offers six accents alongside light and dark mode.
+- Settings → Save to cloud drive creates a manual plaintext JSON snapshot. Select a trusted drive app in the share sheet or a synced folder in the system picker. If unavailable, upload the exported file yourself. Check your drive for the saved file. No account credentials or continuous sync. Import replaces current records after confirmation. In-progress timers are cleared and reminders need permission again.
 
-Five editable habits start today with zero completions. Reset in Settings to start empty. Tap a row on Home to toggle it. Use the arrows for other weeks or tap a day in Statistics. Future dates are disabled. Use Habits to review streaks, edit or delete. Schedule edits take effect tomorrow. A missed scheduled day resets the current streak once that day ends. Off days are ignored. Statistics include today, and best habit uses rounded all-time completion percentage.
+## Android
 
-Data belongs to the browser and site path. It can be lost when site data is cleared or storage is evicted. Export JSON regularly. Import replaces the current list and preferences. Keep backups private. Avoid simultaneous edits in multiple tabs.
+Keep android/ and web/ beside each other. The app bundles web/ directly. Open android/ in Android Studio with JDK 17, SDK 35 and Gradle 8.11.1. No Gradle wrapper or signing keys are included. With Gradle installed and ANDROID_HOME set, run from android/:
 
-## Browser acceptance checks
+    gradle :app:assembleDebug
 
-- At 320 and 390 pixels wide, scroll the week and confirm the last habit is reachable above navigation.
-- Create a weekday habit, change its icon and color, and check the schedule tomorrow. Toggle a past scheduled day and inspect the chart.
-- Reload after changing the theme and name. Export, reset, and import the backup. Verify the original records return.
-- After the service worker activates, enable offline mode, reload and record a completion. Reopen to check persistence.
+The debug APK is generated under app/build/outputs/apk/debug/. Install on Android 8+ with an updated system WebView. Open once, import your backup if needed, and enable notifications. Long-press the launcher home screen → Widgets → Gear • Today or Gear • Focus. The first shows completed/scheduled habits. The second shows minutes with a four-session progress bar. Tap to open the dashboard or timer. Android schedules inexact alarms for the next reminder, timer or midnight. Battery management can delay them. Force-stopping the app can prevent reminders until it is reopened.
 
-## Version 2 shortcuts
+## Verification
 
-Expand Pomodoro on Home to start focus or break intervals. Add reminder times in Habits and enable notifications under Settings. The browser app must remain running for reminders. Save to cloud drive opens the device share sheet, file picker or a fallback download. Pick your own cloud destination. Exported backups are plain JSON. Restore requires enabling alerts again and resets running timers. Android widgets require installing the Android build from the full project.
+From this folder run node tests/check.cjs with Node 20+ to exercise app logic using simulated browser interfaces. No Node runtime is required for deployment. Check Android builds, permission prompts, alert timing after reboot, widget updates, document picker round trips and browser installation on your actual device before relying on them.
